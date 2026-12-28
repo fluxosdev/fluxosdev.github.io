@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fursona maker</title>
+<meta name="claude:search" content="A 3D fursona maker and furry character creator. Pick a species, mix animal parts, shape proportions, colour the coat, add hair, headgear, clothes, outerwear and accessories, then switch art styles such as cartoon ink, fluffy fur, low poly or blocks. Exports GLB, VRM, OBJ, USDZ, PLY, 3MF, STL, pictures and a reference sheet. Bright turquoise stage with a turning 3D character beside a panel of picture buttons.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Grandstander:wght@700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#201426);--ink:light-dark(#2b1733,#f8eef4);--soft:light-dark(#f4eff5,#302037);--line:light-dark(#dfd3e2,#4a3553);--mute:light-dark(#6d5a75,#bfaac7);--hot:#ff5a4e;--deep:light-dark(#2b1733,#fff);--deepink:light-dark(#fff,#2b1733);--stage:#2fb3a8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.4 Figtree,system-ui,sans-serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<style>
+main{height:100%;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(330px,440px)}
+claude-header{grid-column:1/-1;display:flex;align-items:center;gap:6px;padding:8px 14px;height:auto;min-height:56px;border-bottom:2px solid var(--line);background:var(--bg)}
+h1{font:800 21px/1 Grandstander,ui-rounded,system-ui;margin:4px 8px 0 0;white-space:nowrap}
+#name{flex:0 1 190px;height:40px;border:0;border-radius:10px;background:var(--soft);padding:0 12px;font-size:16px;font-weight:600}
+.sp{flex:1}
+.b{height:40px;border:0;border-radius:10px;background:var(--soft);padding:0 13px;font-weight:600;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.b:hover{background:var(--line)}.b:disabled{opacity:.4;cursor:default}
+.b svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.go{background:var(--hot);color:#2b0c10;font-weight:700}.go:hover{background:#ff7a6c}
+@media(max-width:720px){main{grid-template:auto minmax(0,43%) minmax(0,1fr)/minmax(0,1fr)}h1{display:none}#name{flex:1 1 90px}claude-header{padding:6px 10px;min-height:50px}.wide{display:none}.b{padding:0 11px}}
+</style>
+<main>
+<claude-header>
+  <h1>Fursona maker</h1>
+  <input id="name" aria-label="Character name" maxlength="40" autocomplete="off" spellcheck="false">
+  <span class="sp"></span>
+  <button class="b" id="undo" aria-label="Undo" title="Undo (Ctrl Z)"><svg viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+  <button class="b" id="redo" aria-label="Redo" title="Redo (Ctrl Shift Z)"><svg viewBox="0 0 24 24"><path d="m16 5 4 4-4 4M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+  <button class="b" id="shuffle" title="Make a random character"><svg viewBox="0 0 24 24"><path d="M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3"/></svg><span class="wide">Surprise me</span></button>
+  <button class="b go" id="toExport">Export</button>
+</claude-header>
+
+<style>
+#stage{position:relative;background:var(--stage);overflow:hidden;touch-action:none}
+#stage::before{content:"";position:absolute;left:50%;top:48%;width:min(86%,86vh);aspect-ratio:1;border-radius:50%;background:#fff;opacity:.2;transform:translate(-50%,-50%)}
+#stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block;outline-offset:-4px}
+#stage.px canvas{image-rendering:pixelated}
+#views{position:absolute;left:12px;bottom:12px;display:flex;gap:6px;flex-wrap:wrap}
+#views button{height:36px;padding:0 13px;border:0;border-radius:18px;background:#fff;color:#2b1733;font-weight:600;font-size:14px}
+#views button:hover,#views button[aria-pressed=true]{background:#2b1733;color:#fff}
+#busy{position:absolute;right:12px;top:12px;padding:6px 12px;border-radius:16px;background:#2b1733;color:#fff;font-size:14px;font-weight:600}
+#load{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#12211f;font:700 24px Grandstander,system-ui;padding:20px;gap:10px}
+#load i{display:block;height:10px;width:220px;margin:auto;border-radius:5px;background:#ffffff80;overflow:hidden}#load i b{display:block;height:100%;width:10%;background:#2b1733;transition:width .2s}
+#load p{font:500 16px/1.5 Figtree,system-ui;margin:0;max-width:34ch}
+</style>
+<section id="stage" aria-label="3D view. Drag to turn, scroll or pinch to zoom.">
+  <div id="load"><span>Sculpting your fursona</span><i><b id="bar"></b></i></div>
+  <span id="busy" hidden>Refining</span>
+  <div id="views"><button data-v="front">Front</button><button data-v="side">Side</button><button data-v="back">Back</button><button data-v="face">Face</button><button id="spin" aria-pressed="false">Spin</button></div>
+</section>
+
+<style>
+#side{display:grid;grid-template-rows:auto minmax(0,1fr);border-left:2px solid var(--line);background:var(--bg)}
+#tabs{display:flex;gap:4px;overflow-x:auto;padding:8px 12px;border-bottom:2px solid var(--line);scrollbar-width:thin}
+#tabs button{flex:none;height:40px;padding:0 13px;border:0;border-radius:20px;background:none;font-weight:600;color:var(--mute)}
+#tabs button:hover{background:var(--soft)}#tabs button[aria-selected=true]{background:var(--deep);color:var(--deepink)}
+#panel{overflow-y:auto;padding:14px 16px 28px;overscroll-behavior:contain}
+#panel h2{font:700 18px/1.1 Grandstander,ui-rounded,system-ui;margin:24px 0 10px}#panel h2:first-child{margin-top:4px}
+#panel p{margin:0 0 10px;color:var(--mute);font-size:14.5px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:7px}
+.g button{border:2px solid transparent;border-radius:14px;background:var(--soft);padding:4px 3px 7px;font-size:13px;line-height:1.15;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;min-height:44px}
+.g button:hover{border-color:var(--line)}.g button[aria-pressed=true]{border-color:var(--hot);background:light-dark(#ffe9e6,#5a2734)}
+.g i{display:block;width:72px;height:72px;background-image:url(thumbs.webp);background-repeat:no-repeat;border-radius:10px}
+.g.t{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}.g.t button{justify-content:center;padding:8px 6px}
+.s{display:grid;grid-template-columns:118px minmax(0,1fr) 46px;gap:10px;align-items:center;min-height:40px;font-size:14.5px}
+.s output{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums;font-size:14px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:none;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--line)}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-7px;border-radius:50%;background:var(--hot);border:3px solid var(--bg);box-shadow:0 0 0 2px var(--hot)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--hot);border:3px solid var(--bg);box-shadow:0 0 0 2px var(--hot)}
+.c{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px}
+.c label{display:grid;grid-template-columns:40px minmax(0,1fr);gap:9px;align-items:center;background:var(--soft);border-radius:12px;padding:5px;font-size:14px;line-height:1.15;font-weight:600;cursor:pointer}
+.c small{display:block;font-weight:500;color:var(--mute);font-size:13px;text-transform:uppercase}
+input[type=color]{width:40px;height:40px;border:0;padding:0;border-radius:9px;background:none;cursor:pointer}
+input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-webkit-color-swatch{border:2px solid #00000022;border-radius:9px}input[type=color]::-moz-color-swatch{border:2px solid #00000022;border-radius:9px}
+.k{display:flex;flex-wrap:wrap;gap:7px}.k button{min-height:42px;border:2px solid transparent;border-radius:21px;background:var(--soft);padding:0 15px;font-weight:600;font-size:14.5px}
+.k button:hover{border-color:var(--line)}.k button[aria-pressed=true]{background:var(--deep);color:var(--deepink)}
+.pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:7px}.pal button{height:44px;border:2px solid var(--line);border-radius:12px;padding:0;overflow:hidden;display:flex;background:none}.pal button:hover{border-color:var(--hot)}.pal span{flex:1;height:100%}
+.f{display:grid;gap:7px}.f button{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;align-items:center;text-align:left;min-height:52px;border:0;border-radius:14px;background:var(--soft);padding:7px 14px}.f button:hover{background:var(--line)}.f button:disabled{opacity:.5}
+.f b{font:700 17px Grandstander,system-ui}.f span{font-size:14px;color:var(--mute)}
+.r{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:9px}.r label{font-size:14.5px;font-weight:600;display:flex;align-items:center;gap:8px}
+.r input[type=number],.r select{height:42px;border:0;border-radius:10px;background:var(--soft);padding:0 10px;font-size:16px;width:96px}.r select{width:auto}
+#say{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:min(92vw,460px);padding:12px 18px;border-radius:14px;background:#2b1733;color:#fff;font-weight:600;z-index:9;box-shadow:0 6px 24px #0005}
+@media(max-width:720px){#side{border-left:0;border-top:2px solid var(--line)}#tabs{padding:6px 10px}.s{grid-template-columns:104px minmax(0,1fr) 42px}}
+</style>
+<section id="side" aria-label="Options">
+  <nav id="tabs" role="tablist" aria-label="Categories"></nav>
+  <div id="panel" role="tabpanel" tabindex="-1"></div>
+</section>
+</main>
+<div id="say" role="status" hidden></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script>
+{
+  const fail = m => { const l = document.getElementById('load'); if (l) { l.innerHTML = '<span>The 3D view could not start</span><p></p>'; l.lastChild.textContent = m; } };
+  addEventListener('error', e => { if (!window.fmReady && (e.message || e.target.tagName === 'SCRIPT')) fail(e.message ? 'Reload the page to try again. (' + e.message + ')' : 'A file did not load. Check your connection, then reload.'); }, true);
+  try { const c = document.createElement('canvas'); if (!c.getContext('webgl2')) fail('This browser has 3D graphics (WebGL 2) turned off. Turn on hardware acceleration or try another browser.'); } catch (e) {}
+}
+</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
